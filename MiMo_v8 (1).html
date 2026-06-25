@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiMo++ v8</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#080808;color:#d0d0d0;font-family:'Courier New',monospace;max-width:520px;margin:0 auto;min-height:100vh;}
+  button{font-family:'Courier New',monospace;cursor:pointer;}
+  input{font-family:'Courier New',monospace;}
+  .hdr{display:flex;align-items:center;gap:8px;padding:12px 14px 9px;border-bottom:1px solid #111;}
+  .dot{width:7px;height:7px;border-radius:50%;background:#222;flex-shrink:0;transition:all 0.4s;}
+  .dot.on{background:#00e87a;box-shadow:0 0 8px #00e87a77;}
+  .dot.busy{background:#ff9900;}
+  .logo{font-size:13px;font-weight:800;color:#fff;letter-spacing:3px;}
+  .sub{font-size:7px;color:#1c1c1c;}
+  .btn{padding:4px 10px;border-radius:3px;border:1px solid #1a1a1a;background:transparent;color:#444;font-size:9px;}
+  .btn:hover{color:#aaa;border-color:#333;}
+  .btn-on{border-color:#00e87a33;background:#00e87a0c;color:#00e87a;padding:4px 12px;font-weight:700;font-size:9px;border-radius:3px;}
+  .btn-off{border-color:#ff3c5c33;background:#ff3c5c0c;color:#ff3c5c;padding:4px 12px;font-weight:700;font-size:9px;border-radius:3px;}
+  .regime{padding:9px 14px;border-bottom:1px solid #1a1a1a;}
+  .regime-name{font-size:17px;font-weight:900;letter-spacing:2px;}
+  .regime-brief{font-size:9px;color:#666;margin-top:6px;line-height:1.65;border-top:1px solid #181818;padding-top:6px;}
+  .tag{font-size:8px;padding:2px 6px;border-radius:3px;display:inline-block;margin:2px 2px 0 0;}
+  .tag-bull{background:#00e87a0a;color:#00e87a;border:1px solid #00e87a22;}
+  .tag-bear{background:#ff3c5c0a;color:#ff3c5c;border:1px solid #ff3c5c22;}
+  .tag-neu{background:#141414;color:#3a3a3a;border:1px solid #1e1e1e;}
+  .tabs{display:flex;border-bottom:1px solid #111;overflow-x:auto;}
+  .tab{padding:7px 11px;background:transparent;border:none;border-bottom:2px solid transparent;color:#2a2a2a;font-size:8px;letter-spacing:1px;white-space:nowrap;}
+  .tab.active{color:#5b8fff;border-bottom-color:#5b8fff;}
+  .group-hdr{padding:5px 14px 3px;font-size:7px;color:#2a2a2a;letter-spacing:2px;border-bottom:1px solid #0d0d0d;}
+  .row{border-bottom:1px solid #0d0d0d;}
+  .row-main{display:flex;align-items:center;gap:9px;padding:9px 14px;cursor:pointer;transition:background 0.15s;}
+  .row-main:hover{background:#0e0e0e;}
+  .row-main.expanded{background:#0e0e0e;}
+  .icon-badge{width:26px;height:26px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:800;flex-shrink:0;}
+  .inst-name{min-width:58px;}
+  .inst-label{font-size:10px;font-weight:700;color:#ccc;}
+  .inst-sub{font-size:7px;color:#2a2a2a;}
+  .spark-wrap{flex:1;display:flex;justify-content:center;}
+  .price-wrap{text-align:right;min-width:70px;}
+  .price{font-size:11px;font-weight:700;color:#fff;}
+  .price.stale{color:#444;}
+  .chg{font-size:7px;}
+  .bias-pill{min-width:60px;text-align:right;font-size:9px;font-weight:900;letter-spacing:1px;}
+  .chevron{font-size:7px;color:#1c1c1c;}
+  .row-detail{padding:0 14px 12px 49px;}
+  .tags-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+  .metric{background:#0c0c0c;border-radius:4px;padding:5px 8px;}
+  .metric-l{font-size:6px;color:#2a2a2a;letter-spacing:1px;margin-bottom:2px;}
+  .metric-v{font-size:11px;font-weight:700;}
+  .section{border-top:1px solid #0f0f0f;}
+  .section-hdr{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;}
+  .section-title{font-size:7px;color:#2a2a2a;letter-spacing:2px;}
+  .fred-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:0 14px 10px;}
+  .fred-card{background:#0c0c0c;border-radius:5px;padding:7px 10px;}
+  .fred-l{font-size:7px;color:#2a2a2a;letter-spacing:1px;margin-bottom:3px;}
+  .fred-v{font-size:13px;font-weight:700;}
+  .fred-prev{font-size:7px;color:#2a2a2a;}
+  .fred-date{font-size:6px;color:#1e1e1e;margin-top:1px;}
+  .cal-row{display:flex;gap:10px;padding:6px 14px;border-bottom:1px solid #0a0a0a;}
+  .cal-date{min-width:50px;font-size:8px;}
+  .cal-time{font-size:7px;color:#2a2a2a;}
+  .cal-name{font-size:9px;font-weight:700;color:#bbb;}
+  .cal-name.today{color:#fff;}
+  .cal-note{font-size:7px;color:#2a2a2a;}
+  .cal-impact{font-size:8px;font-weight:700;}
+  .cal-row.past{opacity:0.28;}
+  .history-row{display:flex;gap:8px;padding:4px 14px;border-bottom:1px solid #0a0a0a;font-size:8px;opacity:1;}
+  .panel{padding:10px 14px;background:#0b0b0b;border-bottom:1px solid #1a1a1a;}
+  .panel-title{font-size:7px;color:#2a2a2a;letter-spacing:2px;margin-bottom:6px;}
+  .key-row{margin-bottom:7px;}
+  .key-hint{font-size:7px;color:#444;margin-bottom:3px;}
+  .key-inp{display:flex;gap:5px;}
+  .key-input{flex:1;background:#111;border:1px solid #222;border-radius:3px;color:#aaa;font-size:8px;padding:4px 8px;}
+  .save-btn{padding:4px 10px;border-radius:3px;border:1px solid #00e87a22;background:transparent;color:#00e87a;font-size:7px;}
+  .err-list{padding:4px 14px;}
+  .err-item{font-size:7px;color:#ff3c5c44;}
+  .footer{padding:6px 14px 16px;display:flex;justify-content:space-between;}
+  .footer-txt{font-size:6px;color:#111;}
+  .history-panel{max-height:180px;overflow-y:auto;}
+  .empty{text-align:center;padding:50px 20px;}
+  .empty-icon{font-size:22px;color:#1e1e1e;margin-bottom:10px;}
+  .empty-title{font-size:9px;color:#2a2a2a;letter-spacing:2px;}
+  .empty-sub{font-size:7px;color:#181818;margin-top:4px;}
+  .stale-warn{font-size:7px;color:#ff9900;margin-bottom:5px;}
+  .config-btns{display:flex;gap:6px;margin-top:8px;}
+  .config-btn{flex:1;padding:5px;border-radius:3px;border:1px solid #222;background:transparent;color:#555;font-size:8px;}
+  .config-btn:hover{color:#aaa;border-color:#444;}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  CACHE & STORAGE
+// ═══════════════════════════════════════
+const FRESH=20*60*1000, STALE=48*60*60*1000;
+function ls(k,v){try{if(v===undefined){const r=localStorage.getItem(k);return r?JSON.parse(r):null;}if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch{}}
+function cSet(k,d){ls('m8_'+k,{ts:Date.now(),data:d});}
+function cGet(k){const r=ls('m8_'+k);if(!r)return null;const a=Date.now()-r.ts;if(a<FRESH)return{...r.data,cs:'fresh'};if(a<STALE)return{...r.data,cs:'stale'};return null;}
+function cAny(k){const r=ls('m8_'+k);return r?{...r.data,cs:'stale',age:Date.now()-r.ts}:null;}
+function rlOk(){const d=new Date().toDateString(),s=ls('m8_rl')||{d,n:0};if(s.d!==d){ls('m8_rl',{d,n:1});return true;}if(s.n>=100)return false;ls('m8_rl',{d,n:s.n+1});return true;}
+function rlN(){const s=ls('m8_rl');return s?.d===new Date().toDateString()?s.n:0;}
+function getKey(k){return ls('m8_key_'+k)||null;}
+
+// ═══════════════════════════════════════
+//  CONFIG EXPORT/IMPORT
+// ═══════════════════════════════════════
+function exportConfig(){
+  const cfg={
+    twelveDataKey:getKey('td')||'',
+    fredKey:getKey('fred')||'',
+    autoRefresh:STATE.running,
+    refreshInterval:15,
+    exportedAt:new Date().toISOString()
+  };
+  const blob=new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mimo_config.json';a.click();
+}
+function importConfig(file){
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const cfg=JSON.parse(e.target.result);
+      if(cfg.twelveDataKey)ls('m8_key_td',cfg.twelveDataKey);
+      if(cfg.fredKey)ls('m8_key_fred',cfg.fredKey);
+      render();
+      setTimeout(fetchAll,300);
+    }catch{alert('Invalid config file');}
+  };
+  r.readAsText(file);
+}
+
+// ═══════════════════════════════════════
+//  INSTRUMENTS
+// ═══════════════════════════════════════
+const GROUPS=[
+  {id:'eq',   label:'EQUITIES',        items:[{key:'SPX',label:'S&P 500',sub:'ES',  color:'#5b8fff',icon:'SP'},{key:'NQ', label:'NASDAQ',  sub:'NQ',  color:'#ff9f43',icon:'NQ'}]},
+  {id:'risk', label:'RISK / VOL',      items:[{key:'VIX',label:'VIX',    sub:'Fear',color:'#ff4757',icon:'VX'},{key:'HYG',label:'HY Credit',sub:'HYG', color:'#ff6b81',icon:'HY'}]},
+  {id:'macro',label:'MACRO',           items:[{key:'DXY',label:'Dollar', sub:'DXY', color:'#a29bfe',icon:'DX'},{key:'US10Y',label:'10Y Yield',sub:'TNX',color:'#fd79a8',icon:'10Y'},{key:'TLT',label:'TLT',sub:'Bonds',color:'#81ecec',icon:'TL'}]},
+  {id:'cx',   label:'COMMOD / CRYPTO', items:[{key:'GOLD',label:'Gold',  sub:'GC',  color:'#ffd32a',icon:'AU'},{key:'BTC', label:'Bitcoin', sub:'BTC', color:'#f9ca24',icon:'BT'}]},
+];
+const ALL=GROUPS.flatMap(g=>g.items);
+const TD_SYM={SPX:'SPX',NQ:'NDX',VIX:'VIX',GOLD:'XAU/USD',DXY:'DXY',US10Y:'TNX',TLT:'TLT',HYG:'HYG',BTC:'BTC/USD'};
+const YH_SYM={SPX:'^GSPC',NQ:'^NDX',VIX:'^VIX',HYG:'HYG',DXY:'DX-Y.NYB',US10Y:'^TNX',TLT:'TLT',GOLD:'GC=F',BTC:'BTC-USD'};
+const FRED_S={FED_RATE:'FEDFUNDS',CPI:'CPIAUCSL',UNEMPLOY:'UNRATE',PCE:'PCE'};
+
+// ═══════════════════════════════════════
+//  DATA ADAPTERS
+// ═══════════════════════════════════════
+async function fromTD(key){
+  const td=TD_SYM[key];if(!td)throw new Error('no sym');
+  const k=getKey('td');if(!k)throw new Error('no TD key');
+  const url=`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(td)}&interval=1day&outputsize=30&apikey=${k}`;
+  const r=await fetch(url,{signal:AbortSignal.timeout(9000)});
+  if(!r.ok)throw new Error('TD '+r.status);
+  const d=await r.json();
+  if(d.status==='error'||!d.values?.length)throw new Error(d.message||'TD empty');
+  const closes=d.values.map(v=>parseFloat(v.close)).reverse().filter(v=>!isNaN(v));
+  if(closes.length<15)throw new Error('few pts');
+  return{price:closes.at(-1),prev:closes.at(-2),closes};
+}
+async function fromYahoo(key){
+  const t=YH_SYM[key];if(!t)throw new Error('no Yahoo sym');
+  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${t}?interval=1d&range=60d`;
+  const proxies=[
+    `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+    `https://corsproxy.io/?${encodeURIComponent(url)}`
+  ];
+  for(const px of proxies){
+    try{
+      const r=await fetch(px,{signal:AbortSignal.timeout(8000)});if(!r.ok)continue;
+      const w=await r.json();
+      const raw=typeof w.contents==='string'?w.contents:JSON.stringify(w);
+      const d=JSON.parse(raw);const res=d.chart?.result?.[0];if(!res)continue;
+      const closes=res.indicators.quote[0].close.filter(v=>v!=null&&!isNaN(v));
+      if(closes.length<15)continue;
+      return{price:res.meta.regularMarketPrice??closes.at(-1),prev:res.meta.chartPreviousClose??closes.at(-2),closes:closes.slice(-30)};
+    }catch{}
+  }
+  throw new Error('Yahoo failed');
+}
+async function fetchRaw(inst){
+  const c=cGet(inst.key);if(c?.cs==='fresh')return{...c,src:'cache'};
+  try{const d=await fromTD(inst.key);cSet(inst.key,d);return{...d,src:'twelvedata'};}catch{}
+  try{const d=await fromYahoo(inst.key);cSet(inst.key,d);return{...d,src:'yahoo'};}catch{}
+  const s=cAny(inst.key);if(s)return{...s,src:'stale'};
+  throw new Error('all failed');
+}
+
+// ═══════════════════════════════════════
+//  FRED
+// ═══════════════════════════════════════
+async function fetchFREDSeries(id){
+  const k=getKey('fred')||'demo';
+  const r=await fetch(`https://api.stlouisfed.org/fred/series/observations?series_id=${id}&sort_order=desc&limit=3&api_key=${k}&file_type=json`,{signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw new Error('FRED '+r.status);
+  const d=await r.json();
+  return(d.observations||[]).filter(o=>o.value!=='.').map(o=>({date:o.date,value:parseFloat(o.value)}));
+}
+async function loadFRED(){
+  const ck='fred_all',c=cGet(ck);if(c?.cs==='fresh')return c.data;
+  const res={};
+  await Promise.all(Object.entries(FRED_S).map(async([k,id])=>{try{res[k]=await fetchFREDSeries(id);}catch{}}));
+  if(Object.keys(res).length){cSet(ck,res);return res;}
+  return cAny(ck)?.data||{};
+}
+
+// ═══════════════════════════════════════
+//  CALENDAR
+// ═══════════════════════════════════════
+function buildCalendar(){
+  const today=new Date(),mon=new Date(today);
+  mon.setDate(today.getDate()-((today.getDay()+6)%7));
+  const evs=[
+    {off:0,dow:1,t:'10:00',name:'ISM Mfg PMI',    imp:'MEDIUM',note:'Manufacturing activity'},
+    {off:0,dow:3,t:'14:30',name:'CPI',             imp:'HIGH',  note:'Consumer Price Index'},
+    {off:0,dow:4,t:'08:30',name:'Jobless Claims',  imp:'MEDIUM',note:'Weekly unemployment'},
+    {off:0,dow:4,t:'14:30',name:'PPI',             imp:'MEDIUM',note:'Producer Prices'},
+    {off:0,dow:5,t:'08:30',name:'NFP',             imp:'HIGH',  note:'Non-Farm Payrolls'},
+    {off:7,dow:2,t:'14:30',name:'Retail Sales',    imp:'MEDIUM',note:'Consumer spending'},
+    {off:7,dow:3,t:'18:00',name:'FOMC Minutes',    imp:'HIGH',  note:'Fed meeting notes'},
+    {off:7,dow:4,t:'08:30',name:'Jobless Claims',  imp:'MEDIUM',note:'Weekly unemployment'},
+    {off:7,dow:5,t:'08:30',name:'PCE Deflator',    imp:'HIGH',  note:"Fed's preferred inflation"},
+    {off:7,dow:5,t:'10:00',name:'UMich Sentiment', imp:'MEDIUM',note:'Consumer confidence'},
+  ];
+  return evs.map(ev=>{
+    const d=new Date(mon);d.setDate(mon.getDate()+ev.off+(ev.dow-1));
+    return{date:d.toISOString().slice(0,10),time:ev.t,event:ev.name,impact:ev.imp,note:ev.note};
+  }).sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+// ═══════════════════════════════════════
+//  BIAS ENGINE
+// ═══════════════════════════════════════
+function wilderRSI(c,p=14){
+  if(c.length<p+1)return 50;
+  let ag=0,al=0;
+  for(let i=1;i<=p;i++){const d=c[i]-c[i-1];if(d>0)ag+=d;else al-=d;}
+  ag/=p;al/=p;
+  for(let i=p+1;i<c.length;i++){const d=c[i]-c[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;}
+  return al===0?100:100-100/(1+ag/al);
+}
+function ema(c,p){const k=2/(p+1);return c.reduce((e,v,i)=>i===0?v:v*k+e*(1-k));}
+function c2cVol(c){const t=c.slice(1).map((v,i)=>Math.abs(v-c[i]));return(t.reduce((s,v)=>s+v,0)/t.length/c.at(-1))*100;}
+
+function computeBias(raw,inst){
+  const{closes,price,prev}=raw;
+  if(!closes?.length||closes.length<15||!price)return null;
+  const change1d=prev?((price-prev)/prev)*100:0;
+  if(inst.key==='VIX'){
+    const bias=price<15?'BULL':price<20?'NEUTRAL':price<30?'BEAR':'EXTREME';
+    return{price,change1d,closes,rsi14:null,mom10d:null,volPct:null,
+      score:price<15?1:price<20?0:price<30?-1:-2.5,bias,confidence:75,
+      signals:[{text:price.toFixed(1),bull:price<20},{text:price<20?'LOW FEAR':price<30?'ELEVATED':'HIGH FEAR',bull:price<20}]};
+  }
+  const n=closes.length,rsi14=wilderRSI(closes),e8=ema(closes,Math.min(8,n)),e21=ema(closes,Math.min(21,n));
+  const volPct=c2cVol(closes),base=n>=10?closes[n-10]:closes[0],mom10d=base?((price-base)/base)*100:0;
+  let score=0;const signals=[];
+  if(price>e8&&e8>e21){score+=2;signals.push({text:'EMA ↑↑',bull:true});}
+  else if(price<e8&&e8<e21){score-=2;signals.push({text:'EMA ↓↓',bull:false});}
+  else if(price>e21){score+=0.5;signals.push({text:'>EMA21',bull:true});}
+  else{score-=0.5;signals.push({text:'<EMA21',bull:false});}
+  if(rsi14>75){score-=1.5;signals.push({text:'RSI '+rsi14.toFixed(0)+' OB',bull:false});}
+  else if(rsi14<25){score+=1.5;signals.push({text:'RSI '+rsi14.toFixed(0)+' OS',bull:true});}
+  else if(rsi14>55){score+=0.5;signals.push({text:'RSI '+rsi14.toFixed(0)+'↑',bull:true});}
+  else if(rsi14<45){score-=0.5;signals.push({text:'RSI '+rsi14.toFixed(0)+'↓',bull:false});}
+  else{signals.push({text:'RSI '+rsi14.toFixed(0),bull:null});}
+  if(mom10d>2){score+=1;signals.push({text:'+'+mom10d.toFixed(1)+'%',bull:true});}
+  else if(mom10d<-2){score-=1;signals.push({text:mom10d.toFixed(1)+'%',bull:false});}
+  if(volPct<0.25){score*=0.5;signals.push({text:'CHOP',bull:null});}
+  const fs=parseFloat(score.toFixed(2)),bias=fs>=1.5?'BULL':fs<=-1.5?'BEAR':'NEUTRAL';
+  return{price,change1d,closes,rsi14,mom10d,volPct,score:fs,bias,confidence:Math.min(95,Math.round(Math.abs(fs)/4*100)),signals};
+}
+
+// ═══════════════════════════════════════
+//  REGIME
+// ═══════════════════════════════════════
+const BC={BULL:'#00e87a',BEAR:'#ff3c5c',NEUTRAL:'#666',EXTREME:'#ff4757'};
+const BI={BULL:'▲',BEAR:'▼',NEUTRAL:'─',EXTREME:'⚡'};
+const IC={HIGH:'#ff3c5c',MEDIUM:'#ff9900',LOW:'#555'};
+
+function getRegime(biases,fred){
+  const g=k=>biases[k];
+  const spx=g('SPX'),nq=g('NQ'),vix=g('VIX'),hyg=g('HYG'),tlt=g('TLT'),dxy=g('DXY');
+  const ron=[],rof=[];
+  if(spx?.bias==='BULL')ron.push('SPX↑');if(spx?.bias==='BEAR')rof.push('SPX↓');
+  if(nq?.bias==='BULL')ron.push('NQ↑');if(nq?.bias==='BEAR')rof.push('NQ↓');
+  if(vix?.bias==='BULL')ron.push('VIX↓');if(vix?.bias==='BEAR'||vix?.bias==='EXTREME')rof.push('VIX↑');
+  if(hyg?.bias==='BULL')ron.push('HYG↑');if(hyg?.bias==='BEAR')rof.push('HYG↓');
+  if(tlt?.bias==='BEAR')ron.push('TLT↓');if(tlt?.bias==='BULL')rof.push('TLT↑');
+  const notes=[];
+  if(fred?.FED_RATE?.[0]){const r=fred.FED_RATE[0].value;if(r>=5){rof.push('FFR '+r+'%');notes.push('Fed Funds '+r+'% — restrictive');}else if(r<3){ron.push('FFR '+r+'%');notes.push('Fed Funds '+r+'% — accommodative');}}
+  if(fred?.CPI?.[0]&&fred?.CPI?.[1]){const cv=fred.CPI[0].value,pv=fred.CPI[1].value;if(cv>pv){rof.push('CPI↑');notes.push('CPI rising');}else if(cv<pv){ron.push('CPI↓');notes.push('CPI cooling');}}
+  const eb=[spx,nq].filter(b=>b?.bias==='BULL').length,er=[spx,nq].filter(b=>b?.bias==='BEAR').length;
+  const regime=ron.length>=3?'RISK ON':rof.length>=3?'RISK OFF':eb===2?'LEAN BULL':er===2?'LEAN BEAR':'MIXED';
+  const bm={'RISK ON':'Equities trending up, credit tight, vol suppressed. Buy dips NQ.','RISK OFF':'Multiple risk-off signals. Reduce exposure, wait for VIX peak.','LEAN BULL':'Equity bias bullish. Watch VIX + HYG for confirmation.','LEAN BEAR':'Equity bias bearish. Avoid longs until structure improves.','MIXED':'Conflicting signals — no edge. Reduce size, wait for clarity.'};
+  const extra=[];
+  if(dxy?.bias==='BULL'&&(regime==='RISK ON'||regime==='LEAN BULL'))extra.push('Strong DXY may cap equity upside.');
+  if(vix?.bias==='EXTREME')extra.push('VIX EXTREME: size down.');
+  notes.forEach(n=>extra.push(n));
+  return{regime,ron,rof,brief:[bm[regime],...extra].join(' ')};
+}
+
+// ═══════════════════════════════════════
+//  HISTORY
+// ═══════════════════════════════════════
+function saveHistory(biases,regime){
+  const entry={
+    time:new Date().toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
+    regime,
+    spx:biases.SPX?.bias||'─',
+    nq:biases.NQ?.bias||'─',
+    vix:biases.VIX?.bias||'─',
+    gold:biases.GOLD?.bias||'─',
+    btc:biases.BTC?.bias||'─',
+  };
+  const hist=ls('m8_hist')||[];
+  hist.unshift(entry);
+  if(hist.length>200)hist.pop();
+  ls('m8_hist',hist);
+}
+
+// ═══════════════════════════════════════
+//  SPARKLINE SVG
+// ═══════════════════════════════════════
+function sparkSVG(closes,color,w=72,h=24){
+  if(!closes||closes.length<2)return `<div style="width:${w}px;height:${h}px;background:#0d0d0d;border-radius:3px;"></div>`;
+  const min=Math.min(...closes),max=Math.max(...closes),rng=max-min||1;
+  const pts=closes.map((v,i)=>{const x=(i/(closes.length-1))*w,y=h-3-((v-min)/rng)*(h-6);return x.toFixed(1)+','+y.toFixed(1);}).join(' ');
+  const[lx,ly]=pts.split(' ').pop().split(',');
+  return `<svg width="${w}" height="${h}" style="display:block;flex-shrink:0"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" opacity="0.85"/><circle cx="${lx}" cy="${ly}" r="2.5" fill="${color}"/></svg>`;
+}
+
+function tagHTML(text,bull){
+  const cls=bull===null?'tag-neu':bull?'tag-bull':'tag-bear';
+  return `<span class="tag ${cls}">${text}</span>`;
+}
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+const STATE={
+  biases:{},srcMap:{},loading:{},errors:{},
+  expanded:'NQ',lastUpd:null,running:false,tab:0,
+  fred:{},fredLoad:false,
+  calEvents:[],
+  showKeys:false,showHistory:false,
+  history:[],
+  keyTD:getKey('td')||'',
+  keyFR:getKey('fred')||'',
+};
+
+// ═══════════════════════════════════════
+//  FETCH ALL
+// ═══════════════════════════════════════
+let autoTimer=null;
+
+async function fetchAll(){
+  if(!rlOk())return;
+  STATE.loading=Object.fromEntries(ALL.map(i=>[i.key,true]));
+  STATE.errors={};
+  render();
+  const nb={},ns={},ne={};
+  await Promise.all(ALL.map(async inst=>{
+    try{const raw=await fetchRaw(inst);const bias=computeBias(raw,inst);if(bias){nb[inst.key]=bias;ns[inst.key]=raw.src;}}
+    catch(e){ne[inst.key]=e.message;}
+  }));
+  STATE.biases=nb;STATE.srcMap=ns;STATE.errors=ne;STATE.loading={};
+  STATE.lastUpd=new Date().toLocaleTimeString('en-GB');
+  // save history
+  const{regime}=getRegime(nb,STATE.fred);
+  saveHistory(nb,regime);
+  STATE.history=ls('m8_hist')||[];
+  render();
+}
+
+async function fetchFredData(){
+  STATE.fredLoad=true;render();
+  try{STATE.fred=await loadFRED();}catch{}
+  STATE.fredLoad=false;render();
+}
+
+function toggleAuto(){
+  STATE.running=!STATE.running;
+  if(STATE.running){fetchAll();autoTimer=setInterval(fetchAll,15*60*1000);}
+  else{clearInterval(autoTimer);}
+  render();
+}
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+function priceFmt(inst,price){
+  if(price==null)return '─';
+  if(inst.key==='US10Y')return price.toFixed(2)+'%';
+  if(inst.key==='VIX')return price.toFixed(1);
+  if(price>=100)return '$'+price.toLocaleString('en-US',{maximumFractionDigits:0});
+  return '$'+price.toFixed(2);
+}
+
+function renderRow(inst){
+  const bias=STATE.biases[inst.key];
+  const src=STATE.srcMap[inst.key];
+  const loading=STATE.loading[inst.key];
+  const expanded=STATE.expanded===inst.key;
+  const bc=bias?(BC[bias.bias]||'#555'):'#1e1e1e';
+  const chg=bias?.change1d;
+
+  let detail='';
+  if(expanded&&bias){
+    const staleWarn=src==='stale'?`<div class="stale-warn">⚠ stale cache</div>`:'';
+    const tags=(bias.signals||[]).map(s=>tagHTML(s.text,s.bull)).join('');
+    let metrics='';
+    if(inst.key!=='VIX'){
+      const mc=[
+        ['W.RSI',bias.rsi14?.toFixed(1),bias.rsi14>70?'#ff3c5c':bias.rsi14<30?'#00e87a':'#888'],
+        ['10dMOM',bias.mom10d!=null?(bias.mom10d>=0?'+':'')+bias.mom10d.toFixed(1)+'%':'─',bias.mom10d>0?'#00e87a':'#ff3c5c'],
+        ['SCORE',(bias.score>0?'+':'')+bias.score,BC[bias.bias]||'#888'],
+        ['C2CVOL',bias.volPct?.toFixed(2)+'%','#888'],
+      ];
+      metrics=`<div class="metrics">${mc.map(([l,v,c])=>`<div class="metric"><div class="metric-l">${l}</div><div class="metric-v" style="color:${c}">${v||'─'}</div></div>`).join('')}</div>`;
+    }
+    detail=`<div class="row-detail">${staleWarn}<div class="tags-row">${tags}</div>${metrics}</div>`;
+  }
+
+  const priceHTML=loading?'<span style="font-size:9px;color:#2a2a2a">⟳</span>':`
+    <div class="price ${src==='stale'?'stale':''}">${priceFmt(inst,bias?.price)}</div>
+    ${chg!=null?`<div class="chg" style="color:${chg>=0?'#00e87a':'#ff3c5c'}">${chg>=0?'▲':'▼'} ${Math.abs(chg).toFixed(2)}%</div>`:''}
+  `;
+
+  return `<div class="row">
+    <div class="row-main ${expanded?'expanded':''}" onclick="toggleRow('${inst.key}')">
+      <div class="icon-badge" style="background:${inst.color}12;border:1px solid ${inst.color}28;color:${inst.color}">${inst.icon}</div>
+      <div class="inst-name"><div class="inst-label">${inst.label}</div><div class="inst-sub">${inst.sub}</div></div>
+      <div class="spark-wrap">${bias?sparkSVG(bias.closes,bc):'<div style="width:72px;height:24px;background:#0d0d0d;border-radius:3px"></div>'}</div>
+      <div class="price-wrap">${priceHTML}</div>
+      <div class="bias-pill" style="color:${bc}">${bias?bias.bias+' '+BI[bias.bias]:''}</div>
+      <div class="chevron">${expanded?'▴':'▾'}</div>
+    </div>
+    ${detail}
+  </div>`;
+}
+
+function renderFRED(){
+  const f=STATE.fred;
+  if(!Object.keys(f).length)return '';
+  const items=[
+    {label:'Fed Funds',data:f.FED_RATE,fmt:v=>v.toFixed(2)+'%',color:v=>v>=5?'#ff3c5c':v<3?'#00e87a':'#888'},
+    {label:'CPI',      data:f.CPI,     fmt:v=>v.toFixed(1),    color:v=>v>3.5?'#ff3c5c':v<2.5?'#00e87a':'#888'},
+    {label:'Unemploy', data:f.UNEMPLOY,fmt:v=>v.toFixed(1)+'%', color:v=>v>5?'#ff3c5c':v<4?'#00e87a':'#888'},
+    {label:'PCE',      data:f.PCE,     fmt:v=>'$'+v.toLocaleString(),color:()=>'#888'},
+  ];
+  return `<div class="fred-grid">${items.map(({label,data,fmt,color})=>{
+    if(!data?.[0])return '';
+    const curr=data[0].value,prev=data[1]?.value;
+    const trend=prev!=null?curr>prev?'↑':curr<prev?'↓':'─':'';
+    const c=color(curr);
+    return `<div class="fred-card" style="border:1px solid ${c}22">
+      <div class="fred-l">${label}</div>
+      <div class="fred-v" style="color:${c}">${fmt(curr)} <span style="font-size:9px">${trend}</span></div>
+      ${prev!=null?`<div class="fred-prev">prev ${fmt(prev)}</div>`:''}
+      <div class="fred-date">${data[0].date}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderCalendar(){
+  const today=new Date().toISOString().slice(0,10);
+  return STATE.calEvents.slice(0,8).map(ev=>{
+    const isPast=ev.date<today,isToday=ev.date===today;
+    return `<div class="cal-row ${isPast?'past':''}">
+      <div><div class="cal-date" style="color:${isToday?'#ff9900':'#333'}">${ev.date.slice(5)}</div><div class="cal-time">${ev.time}</div></div>
+      <div style="flex:1"><div class="cal-name ${isToday?'today':''}">${ev.event}</div><div class="cal-note">${ev.note}</div></div>
+      <div class="cal-impact" style="color:${IC[ev.impact]||'#555'}">${ev.impact}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistory(){
+  const hist=STATE.history.slice(0,30);
+  if(!hist.length)return '<div style="padding:8px 14px;font-size:8px;color:#1a1a1a">История появится после первого обновления</div>';
+  return hist.map(h=>`<div class="history-row">
+    <span style="color:#2a2a2a;min-width:90px">${h.time}</span>
+    <span style="color:${h.regime==='RISK ON'?'#00e87a':h.regime==='RISK OFF'?'#ff3c5c':'#666'};font-weight:700;min-width:70px">${h.regime}</span>
+    <span style="color:${BC[h.spx]||'#333'}">SP:${h.spx}</span>
+    <span style="color:${BC[h.nq]||'#333'}">NQ:${h.nq}</span>
+    <span style="color:${BC[h.vix]||'#333'}">VX:${h.vix}</span>
+    <span style="color:${BC[h.gold]||'#333'}">AU:${h.gold}</span>
+  </div>`).join('');
+}
+
+function render(){
+  const{biases,srcMap,loading,errors,running,lastUpd,tab,fred,fredLoad,showKeys,showHistory,history,keyTD,keyFR,calEvents}=STATE;
+  const anyData=Object.keys(biases).length>0,anyLoading=Object.values(loading).some(Boolean);
+  const{regime,ron,rof,brief}=getRegime(biases,fred);
+  const regC=regime==='RISK ON'?'#00e87a':regime==='RISK OFF'?'#ff3c5c':regime.includes('BULL')?'#5b8fff':regime.includes('BEAR')?'#ff6b81':'#666';
+  const vix=biases['VIX'];
+  const TABS=['ALL','EQ','MACRO','RISK','CRYPTO'];
+  const tabGroups=[GROUPS,[GROUPS[0]],[GROUPS[2]],[GROUPS[1]],[GROUPS[3]]];
+
+  const ronTags=ron.map(s=>tagHTML(s,true)).join('');
+  const rofTags=rof.map(s=>tagHTML(s,false)).join('');
+
+  const groupsHTML=tabGroups[tab].map(g=>`
+    <div class="group-hdr">${g.label}</div>
+    ${g.items.map(inst=>renderRow(inst)).join('')}
+  `).join('');
+
+  const errHTML=Object.keys(errors).length?`<div class="err-list">${Object.entries(errors).map(([k,m])=>`<div class="err-item">⚠ ${k}: ${m}</div>`).join('')}</div>`:'';
+
+  const keysPanel=showKeys?`<div class="panel">
+    <div class="panel-title">API KEYS — сохраняются в localStorage</div>
+    <div class="key-row">
+      <div class="key-hint">Twelve Data · twelvedata.com/apikey · free 800 req/day</div>
+      <div class="key-inp">
+        <input class="key-input" id="inp-td" type="text" value="${getKey('td')||''}" placeholder="paste TD key...">
+        <button class="save-btn" onclick="saveKey('td')">SAVE</button>
+      </div>
+    </div>
+    <div class="key-row">
+      <div class="key-hint">FRED · fred.stlouisfed.org/docs/api · always free</div>
+      <div class="key-inp">
+        <input class="key-input" id="inp-fred" type="text" value="${getKey('fred')||''}" placeholder="paste FRED key...">
+        <button class="save-btn" onclick="saveKey('fred')">SAVE</button>
+      </div>
+    </div>
+    <div class="config-btns">
+      <button class="config-btn" onclick="exportConfig()">⬇ Export Config</button>
+      <label class="config-btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">
+        ⬆ Import Config
+        <input type="file" accept=".json" style="display:none" onchange="importConfig(this.files[0])">
+      </label>
+    </div>
+    <div style="font-size:7px;color:#1a1a1a;margin-top:6px">Ключи хранятся только в вашем браузере</div>
+  </div>`:'';
+
+  const histPanel=showHistory?`<div class="section">
+    <div class="section-hdr">
+      <span class="section-title">ИСТОРИЯ РЕЖИМОВ (${history.length})</span>
+      <button class="btn" onclick="clearHistory()">✕ очистить</button>
+    </div>
+    <div class="history-panel">${renderHistory()}</div>
+  </div>`:'';
+
+  document.getElementById('app').innerHTML=`
+    <div class="hdr">
+      <div class="dot ${running?'on':anyLoading?'busy':''}"></div>
+      <span class="logo">MiMo++</span>
+      <span class="sub">${anyLoading?'FETCHING...':lastUpd?'↻ '+lastUpd:'READY'}</span>
+      <div style="margin-left:auto;display:flex;gap:5px;align-items:center">
+        <span style="font-size:6px;color:#1a1a1a">${rlN()}/100</span>
+        <button class="btn" onclick="toggleHistory()" style="${showHistory?'color:#5b8fff;border-color:#5b8fff33':''}">📊</button>
+        <button class="btn" onclick="toggleKeys()" style="${showKeys?'color:#5b8fff;border-color:#5b8fff33':''}">⚙</button>
+        <button class="btn" onclick="fetchAll()" ${anyLoading?'disabled':''}>↻</button>
+        <button class="${running?'btn-off':'btn-on'}" onclick="toggleAuto()">${running?'⏹ STOP':'▶ AUTO'}</button>
+      </div>
+    </div>
+
+    ${keysPanel}
+
+    ${anyData?`<div class="regime" style="background:${regC}08;border-bottom:1px solid ${regC}18">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div>
+          <div style="font-size:7px;color:#2a2a2a;letter-spacing:2px">REGIME</div>
+          <div class="regime-name" style="color:${regC}">${regime}</div>
+        </div>
+        <div style="flex:1">
+          ${ron.length?`<div style="margin-bottom:3px">${ronTags}</div>`:''}
+          ${rof.length?`<div>${rofTags}</div>`:''}
+        </div>
+        ${vix?`<div style="text-align:right"><div style="font-size:7px;color:#2a2a2a">VIX</div><div style="font-size:13px;font-weight:700;color:${vix.price<20?'#00e87a':vix.price<28?'#ff9900':'#ff3c5c'}">${vix.price?.toFixed(1)}</div></div>`:''}
+      </div>
+      ${brief?`<div class="regime-brief">${brief}</div>`:''}
+    </div>`:''}
+
+    <div class="tabs">
+      ${TABS.map((t,i)=>`<button class="tab ${tab===i?'active':''}" onclick="setTab(${i})">${t}</button>`).join('')}
+    </div>
+
+    ${!anyData&&!anyLoading?`<div class="empty">
+      <div class="empty-icon">◎</div>
+      <div class="empty-title">↻ или ▶ AUTO</div>
+      <div class="empty-sub">TD → Yahoo → cache(48h) · zero LLM · Wilder RSI</div>
+    </div>`:''}
+
+    ${groupsHTML}
+    ${errHTML}
+
+    <div class="section">
+      <div class="section-hdr">
+        <span class="section-title">FRED — MACRO</span>
+        <button class="btn" onclick="fetchFredData()" ${fredLoad?'disabled':''}>${fredLoad?'⟳':'↻ LOAD'}</button>
+      </div>
+      ${Object.keys(fred).length?renderFRED():`<div style="padding:0 14px 8px;font-size:7px;color:#1a1a1a">Fed Rate · CPI · Unemployment · PCE</div>`}
+    </div>
+
+    <div class="section">
+      <div class="section-hdr">
+        <span class="section-title">ECONOMIC CALENDAR</span>
+        <span style="font-size:7px;color:#1a1a1a">rule-based · no LLM</span>
+      </div>
+      ${renderCalendar()}
+    </div>
+
+    ${histPanel}
+
+    <div class="footer">
+      <span class="footer-txt">TD→Yahoo→cache(48h) · Wilder RSI · FRED · v8</span>
+      <span class="footer-txt">${rlN()}/100 req today</span>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════
+//  HANDLERS
+// ═══════════════════════════════════════
+function toggleRow(k){STATE.expanded=STATE.expanded===k?null:k;render();}
+function setTab(i){STATE.tab=i;render();}
+function toggleKeys(){STATE.showKeys=!STATE.showKeys;render();}
+function toggleHistory(){STATE.showHistory=!STATE.showHistory;render();}
+function clearHistory(){ls('m8_hist',[]);STATE.history=[];render();}
+function saveKey(k){
+  const v=document.getElementById('inp-'+k)?.value?.trim();
+  if(v)ls('m8_key_'+k,v);
+  STATE.showKeys=false;
+  render();
+  setTimeout(fetchAll,200);
+}
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+(function init(){
+  // load stale cache
+  const b={},s={};
+  ALL.forEach(inst=>{
+    const c=cGet(inst.key)||cAny(inst.key);
+    if(c){const bias=computeBias(c,inst);if(bias){b[inst.key]=bias;s[inst.key]=c.cs;}}
+  });
+  if(Object.keys(b).length){STATE.biases=b;STATE.srcMap=s;}
+  STATE.calEvents=buildCalendar();
+  STATE.history=ls('m8_hist')||[];
+  render();
+
+  // auto-start if key exists
+  if(getKey('td')){
+    setTimeout(fetchAll,500);
+  }
+})();
+</script>
+</body>
+</html>
